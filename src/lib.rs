@@ -43,6 +43,7 @@ cfg_if! {
         compile_error!("shared_memory isnt implemented for this platform...");
     }
 }
+pub use os_impl::ShmemConfExt;
 
 #[derive(Clone, Default)]
 /// Struct used to configure different parameters before creating a shared memory mapping
@@ -100,6 +101,12 @@ impl ShmemConf {
         self
     }
 
+    /// Sets the platform-specific parameters
+    pub fn ext(mut self, ext: os_impl::ShmemConfExt) -> Self {
+        self.ext = ext;
+        self
+    }
+
     /// Create a new mapping using the current configuration
     pub fn create(mut self) -> Result<Shmem, ShmemError> {
         if self.size == 0 {
@@ -118,7 +125,7 @@ impl ShmemConf {
                 // Generate random ID until one works
                 loop {
                     let cur_id = format!("/shmem_{:X}", rand::random::<u64>());
-                    match os_impl::create_mapping(&cur_id, self.size) {
+                    match os_impl::create_mapping(&cur_id, self.size, &self.ext) {
                         Err(ShmemError::MappingIdExists) => continue,
                         Ok(m) => break m,
                         Err(e) => {
@@ -127,7 +134,7 @@ impl ShmemConf {
                     };
                 }
             }
-            Some(ref specific_id) => os_impl::create_mapping(specific_id, self.size)?,
+            Some(ref specific_id) => os_impl::create_mapping(specific_id, self.size, &self.ext)?,
         };
         debug!("Created shared memory mapping '{}'", mapping.unique_id);
 

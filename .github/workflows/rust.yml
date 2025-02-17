@@ -46,8 +46,11 @@ jobs:
 
       - name: Tests
         uses: actions-rs/cargo@v1.0.3
+        env:
+          RUST_LOG: "trace"
         with:
           command: test
+          args: --all-features -- --nocapture
 
       - name: Examples
         uses: actions-rs/cargo@v1.0.3
